@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Almanac — Smart Crop Advisory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <span class="brand-mark">🌾</span>
+                <span class="brand-text">ALMANAC</span>
+            </div>
+            <span class="brand-tagline">Soil &amp; season crop advisory</span>
+        </div>
+    </header>
+
+    <main class="layout">
+
+        <!-- LEFT: Intro + form -->
+        <section class="panel intro-panel">
+            <p class="entry-num">Entry No. 07</p>
+            <h1>What should<br>I plant?</h1>
+            <p class="lede">
+                Enter your soil's nutrient levels and the season's
+                climate readings. The advisory model — trained on
+                2,000 field samples across 10 crops — recommends
+                the best match for your land.
+            </p>
+
+            <form method="POST" action="/predict" class="crop-form">
+
+                <div class="section-label">Soil nutrients (kg/ha)</div>
+                <div class="field-row triple">
+                    <div class="field">
+                        <label for="n">Nitrogen (N)</label>
+                        <input type="number" id="n" name="n" step="0.1" min="0" max="150"
+                               value="{{ form_data['n'] if form_data else 90 }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="p">Phosphorus (P)</label>
+                        <input type="number" id="p" name="p" step="0.1" min="0" max="150"
+                               value="{{ form_data['p'] if form_data else 42 }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="k">Potassium (K)</label>
+                        <input type="number" id="k" name="k" step="0.1" min="0" max="210"
+                               value="{{ form_data['k'] if form_data else 43 }}" required>
+                    </div>
+                </div>
+
+                <div class="section-label">Climate readings</div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="temp">
+                            Temperature
+                            <span class="unit">°C</span>
+                        </label>
+                        <input type="number" id="temp" name="temp" step="0.1" min="0" max="50"
+                               value="{{ form_data['temp'] if form_data else 25 }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="humidity">
+                            Humidity
+                            <span class="unit">%</span>
+                        </label>
+                        <input type="number" id="humidity" name="humidity" step="0.1" min="0" max="100"
+                               value="{{ form_data['humidity'] if form_data else 80 }}" required>
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="ph">Soil pH</label>
+                        <input type="number" id="ph" name="ph" step="0.01" min="0" max="14"
+                               value="{{ form_data['ph'] if form_data else 6.5 }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="rainfall">
+                            Rainfall
+                            <span class="unit">mm</span>
+                        </label>
+                        <input type="number" id="rainfall" name="rainfall" step="0.1" min="0" max="350"
+                               value="{{ form_data['rainfall'] if form_data else 200 }}" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <span>Recommend a crop</span>
+                    <span class="btn-arrow">→</span>
+                </button>
+            </form>
+
+            {% if error %}
+            <div class="error-box">
+                <p class="error-title">Couldn't compute a recommendation</p>
+                <p class="error-detail">{{ error }}</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- RIGHT: Result -->
+        <section class="panel result-panel">
+            <p class="entry-num">Recommendation</p>
+
+            {% if result %}
+            <div class="result-card">
+                <p class="result-eyebrow">Best match for your field</p>
+                <h2 class="result-crop">{{ result.crop | capitalize }}</h2>
+                <div class="confidence-bar-wrap">
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: {{ result.confidence }}%;"></div>
+                    </div>
+                    <span class="confidence-label">{{ result.confidence }}% confidence</span>
+                </div>
+                <p class="result-note">{{ result.note }}</p>
+            </div>
+
+            {% if result.alternatives %}
+            <div class="alt-section">
+                <p class="section-label">Other options worth considering</p>
+                <div class="alt-list">
+                    {% for alt in result.alternatives %}
+                    <div class="alt-item">
+                        <span class="alt-crop">{{ alt.crop | capitalize }}</span>
+                        <span class="alt-confidence">{{ alt.confidence }}%</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="input-summary">
+                <p class="section-label">Based on these readings</p>
+                <dl class="summary-list">
+                    <div class="summary-row">
+                        <dt>N · P · K</dt>
+                        <dd>{{ form_data['n'] }} · {{ form_data['p'] }} · {{ form_data['k'] }}</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Temperature</dt>
+                        <dd>{{ form_data['temp'] }}°C</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Humidity</dt>
+                        <dd>{{ form_data['humidity'] }}%</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Soil pH</dt>
+                        <dd>{{ form_data['ph'] }}</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Rainfall</dt>
+                        <dd>{{ form_data['rainfall'] }} mm</dd>
+                    </div>
+                </dl>
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-illustration">🌱</div>
+                <p class="empty-title">No recommendation yet</p>
+                <p class="empty-sub">Fill in your soil and climate readings, then submit to see the best crop for your field.</p>
+            </div>
+            {% endif %}
+
+            <div class="model-card">
+                <p class="section-label">About this model</p>
+                <dl class="summary-list">
+                    <div class="summary-row">
+                        <dt>Algorithm</dt>
+                        <dd>Random Forest</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Accuracy</dt>
+                        <dd>98.8%</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Crops covered</dt>
+                        <dd>10</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Trained on</dt>
+                        <dd>2,000 samples</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="site-footer">
+        <p>Built by Mohammad Sheran Asgar — Random Forest model served via Flask</p>
+    </footer>
+
+</body>
+</html>
